@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  server:
+    build: ./server
+    command: sh -c "npx prisma migrate deploy && node src/index.js"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      PORT: ${PORT}
+      CORS_ORIGIN: ${CORS_ORIGIN}
+    ports:
+      - '8080:8080'
+    depends_on:
+      - db
+    volumes:
+      - ./server:/app
+      - /app/node_modules        # 👈 keep node_modules in the container
+
+  web:
+    build: ./web
+    command: npm run dev -- --host
+    environment:
+      VITE_API_URL: http://localhost:8080
+    ports:
+      - '5173:5173'
+    depends_on:
+      - server
+    volumes:
+      - ./web:/app
+      - /app/node_modules        # 👈 keep node_modules in the container
+
+volumes:
+  pgdata:

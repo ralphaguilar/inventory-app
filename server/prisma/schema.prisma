@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  email     String    @unique
+  password  String
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  items     Item[]    @relation("UserItems")
+  logs      AuditLog[]
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model Item {
+  id           Int      @id @default(autoincrement())
+  name         String
+  sku          String   @unique
+  category     String?
+  quantity     Int      @default(0)
+  unitPrice    Decimal  @db.Decimal(10,2)
+  reorderLevel Int      @default(10)
+  createdById  Int?
+  createdBy    User?    @relation("UserItems", fields: [createdById], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
